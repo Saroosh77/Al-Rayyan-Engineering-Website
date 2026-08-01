@@ -1,0 +1,15 @@
+{
+  "domain": "your-domain.com",
+  "contact": {
+    "email": "your-email@example.com",
+    "phoneLabel": "+92 300 0000000",
+    "phoneHref": "+923000000000",
+    "whatsappHref": "https://wa.me/923000000000",
+    "address": "Karachi, Pakistan"
+  },
+  "emailDelivery": {
+    "to": "your-email@example.com",
+    "from": "Al-Rayyan Engineering Website <website@your-domain.com>"
+  },
+  "turnstileSiteKey": "1x00000000000000000000AA"
+}
