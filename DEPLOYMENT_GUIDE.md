@@ -136,24 +136,71 @@ Cloudflare will build the Worker, attach both custom domains and issue HTTPS cer
 
 ## 7. Automatic GitHub deployments
 
-Create a private GitHub repository and push this folder to its `main` branch. Then open **Repository Settings → Secrets and variables → Actions** and add these repository secrets:
+This project already includes a working GitHub Actions workflow at `.github/workflows/deploy.yml`. It automatically:
+
+1. Installs exact locked dependencies.
+2. Rejects placeholder production settings (fails the run if `site.config.json` still has `your-domain.com`, `your-email@example.com`, etc.).
+3. Builds the website and runs the automated tests (page rendering, redirects, headers, form security).
+4. Uploads the two protected Worker secrets.
+5. Deploys the tested version to Cloudflare, attaching both custom domains.
+
+It runs on every push to `main`, and can also be triggered manually. **Do this after you've bought the domain and completed steps 2–4 above** — the workflow will fail the "Verify production settings" step until `site.config.json` has real values and `npm run setup:domain` has been run.
+
+### 7.1 Push this project to GitHub
+
+If it isn't already: create a **private** repository on GitHub, then from the project folder:
+
+```bash
+git remote add origin https://github.com/your-account/your-repo.git
+git push -u origin main
+```
+
+If a repository and remote already exist, just make sure your changes are committed and pushed to `main` — that's what triggers the workflow.
+
+### 7.2 Create the Cloudflare API token
+
+1. Go to the Cloudflare dashboard → **My Profile → API Tokens** (`dash.cloudflare.com/profile/api-tokens`).
+2. Select **Create Token**.
+3. Under **Custom token**, choose the template **Edit Cloudflare Workers**. This grants exactly what `wrangler deploy` needs, including attaching Workers Custom Domains.
+4. Under **Account Resources**, scope it to the one Cloudflare account this site lives in (not "All accounts").
+5. Under **Zone Resources**, scope it to the specific domain's zone (not "All zones") once the domain has been added to Cloudflare (step 2 of this guide).
+6. Create the token and copy it immediately — Cloudflare only shows it once.
+
+### 7.3 Find the Cloudflare Account ID
+
+In the Cloudflare dashboard, open **Workers & Pages**. The **Account ID** is shown in the right-hand sidebar of the overview page. Copy it.
+
+### 7.4 Get the other two secrets
+
+- **`RESEND_API_KEY`**: Resend dashboard → **API Keys → Create API Key**.
+- **`TURNSTILE_SECRET_KEY`**: Cloudflare dashboard → **Turnstile** → open the widget you created in step 4 of this guide → copy the **Secret Key** (not the site key, which goes in `site.config.json` instead).
+
+### 7.5 Add the secrets to GitHub
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**, and add all four:
 
 | Secret | Value |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API token allowed to edit Workers for this account and the selected domain |
-| `CLOUDFLARE_ACCOUNT_ID` | Account ID shown in the Cloudflare dashboard |
-| `RESEND_API_KEY` | Resend API key |
-| `TURNSTILE_SECRET_KEY` | Production Turnstile secret key |
+| `CLOUDFLARE_API_TOKEN` | The token created in 7.2 |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID from 7.3 |
+| `RESEND_API_KEY` | The Resend key from 7.4 |
+| `TURNSTILE_SECRET_KEY` | The Turnstile secret key from 7.4 |
 
-The included `.github/workflows/deploy.yml` automatically:
+Repository secrets are visible to the workflow even though it declares `environment: production` — GitHub creates that environment automatically on first run. You can optionally open **Settings → Environments → production** afterward to add protection rules (e.g. require a manual approval before every deploy), but this is not required to get automatic deployment working.
 
-1. Installs exact locked dependencies.
-2. Rejects placeholder production settings.
-3. Builds and tests page rendering, redirects, headers and form security.
-4. Uploads the two protected Worker secrets.
-5. Deploys the tested version to Cloudflare.
+### 7.6 Trigger a deployment
 
-After this setup, every push to `main` publishes automatically. GitHub also shows a **Run workflow** button for manual publishing.
+Push any commit to `main`, or open the **Actions** tab in GitHub, select **Deploy website**, and click **Run workflow** to trigger it manually without a new commit.
+
+### 7.7 If it fails
+
+Open the failed run in the **Actions** tab and read which step failed:
+
+- **"Verify production settings" fails** — `site.config.json` still has placeholder values, or `npm run setup:domain` hasn't been run and committed yet. Fix locally, commit, and push again.
+- **"Build and test" fails** — something is broken in the code; the error output points at the failing check.
+- **"Deploy to Cloudflare" fails** — usually a token/permission problem (recheck the scopes in 7.2) or the domain's Cloudflare zone isn't **Active** yet (recheck step 2 of this guide).
+
+Because the workflow validates everything before deploying, a failed run never touches the live site — the previous working deployment stays up.
 
 ## 8. Replace photos and republish
 
