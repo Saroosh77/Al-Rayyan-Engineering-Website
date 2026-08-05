@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
 const workerPath = new URL("dist/server/index.js", root);
@@ -9,7 +8,7 @@ const clientPath = new URL("dist/client/", root);
 await access(workerPath);
 await access(clientPath);
 
-const workerUrl = pathToFileURL(workerPath.pathname);
+const workerUrl = new URL(workerPath.href);
 workerUrl.searchParams.set("validation", `${process.pid}-${Date.now()}`);
 const compiledWorker = await import(workerUrl.href);
 assert.equal(typeof compiledWorker.default?.fetch, "function", "Worker must export default.fetch");

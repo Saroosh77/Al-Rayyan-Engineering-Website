@@ -159,8 +159,6 @@ export default function Home() {
       size: "flexible",
       callback: (token) => {
         setTurnstileToken(token);
-        setFormStatus("");
-        setFormState("idle");
       },
       "expired-callback": () => {
         setTurnstileToken("");
